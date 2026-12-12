@@ -233,11 +233,10 @@
   }
   /* Living-dex protection (Settings > General): the Dex's Poké Ball badge, drawn instead of the lock mark on a
      Pokémon that is the best one of its species (best IVs) in the team and box. */
-  .dex-hold-mark { cursor: default; }
-  .box-slot .dex-hold-mark { right: auto; left: 4px; top: 4px; width: 16px; height: 16px; }
-  .box-slot .box-sel ~ .dex-hold-mark { left: 26px; }
-  h2 .dex-hold-mark, strong .dex-hold-mark { position: relative; top: auto; right: auto; display: inline-block;
+  .dex-hold-mark { cursor: default; position: relative; top: auto; right: auto; display: inline-block;
     vertical-align: middle; margin-left: 4px; }
+  .box-slot .dex-hold-mark { position: absolute; right: auto; left: 4px; top: 4px; width: 16px; height: 16px; margin: 0; }
+  .box-slot .box-sel ~ .dex-hold-mark { left: 26px; }
   /* Pokémon/move detail: small window over the view instead of its own
      page, so Dex/Team remain visible in the background. */
   .modal-backdrop {
@@ -5891,8 +5890,8 @@ async function openPokemon(ownedId, notice) {
         const target = (p.level_evolutions || []).find(e => String(e.to_species_id) === btn.dataset.to);
         const toName = target ? evoTargetName(target) : '?';
         const held = !!p.living_dex_protected && (p.living_dex_owned_targets || []).includes(Number(btn.dataset.to));
-        if (!await uiConfirm(held ? tr('living_dex_hold.evolve_confirm', { name: p.name, to: toName })
-                                  : tr('evolution.confirm', { name: p.name, to: toName }))) return;
+        if (!await uiConfirm(held ? tr('living_dex_hold.evolve_confirm', { name: monName(p), to: toName })
+                                  : tr('evolution.confirm', { name: monName(p), to: toName }))) return;
         evoButtons().forEach(b => { b.disabled = true; });
         try {
           const r = await api(`/api/team/${encodeURIComponent(ownedId)}/evolve`, {
@@ -5913,8 +5912,8 @@ async function openPokemon(ownedId, notice) {
           e.item_key === btn.dataset.item && String(e.to_species_id) === btn.dataset.to);
         const toName = target ? evoTargetName(target) : '?';
         const held = !!p.living_dex_protected && (p.living_dex_owned_targets || []).includes(Number(btn.dataset.to));
-        if (!await uiConfirm(held ? tr('living_dex_hold.evolve_confirm', { name: p.name, to: toName })
-                                  : tr('evolution.confirm', { name: p.name, to: toName }))) return;
+        if (!await uiConfirm(held ? tr('living_dex_hold.evolve_confirm', { name: monName(p), to: toName })
+                                  : tr('evolution.confirm', { name: monName(p), to: toName }))) return;
         evoButtons().forEach(b => { b.disabled = true; });
         try {
           await api(`/api/pokemon/${encodeURIComponent(ownedId)}/use-item`, {
@@ -6236,7 +6235,7 @@ function boxFilterMatches(p, view) {
     && (!view.generation || String(sp.generation) === view.generation)
     && (!view.shiny || (p.shiny ?? p.shiny_caught))
     && (!view.favorite || p.favorite)
-    && (!view.locked || p.locked) && (!view.duplicates || ((view.dupCounts || {})[sp.id ?? p.species_id] || 0) > 1)
+    && (!view.locked || p.locked || p.living_dex_protected) && (!view.duplicates || ((view.dupCounts || {})[sp.id ?? p.species_id] || 0) > 1)
     && (!view.minLevel || (p.level ?? p.max_level ?? -1) >= Number(view.minLevel))
     && (!view.stage || sp.stage === Number(view.stage))
     && (!view.rarity || sp.rarity_tier === view.rarity)
