@@ -13,7 +13,10 @@ une date donnee).
 from __future__ import annotations
 
 import logging
+<<<<<<< HEAD
 import random
+=======
+>>>>>>> 2443568 (Moment de la journee: sun.sun avec repli horloge, entite meteo lue)
 import re
 from datetime import datetime
 from typing import Any
@@ -25,8 +28,11 @@ log = logging.getLogger(__name__)
 # Repli sur l'horloge locale : nuit de 20 h a 5 h 59.
 FALLBACK_NIGHT_START = 20
 FALLBACK_NIGHT_END = 6
+<<<<<<< HEAD
 # Evolutions (time_of_day) : nuit des 18 h, comme avant ce changement.
 EVOLUTION_NIGHT_START = 18
+=======
+>>>>>>> 2443568 (Moment de la journee: sun.sun avec repli horloge, entite meteo lue)
 
 SUN_ENTITY = "sun.sun"
 _SUN_VALUES = ("above_horizon", "below_horizon")
@@ -59,10 +65,14 @@ def is_night(now: datetime | None = None) -> bool:
 
 
 def time_of_day(now: datetime | None = None) -> str:
+<<<<<<< HEAD
     if now is None and _sun_state is not None:
         return "night" if _sun_state == "below_horizon" else "day"
     hour = (now or datetime.now().astimezone()).hour
     return "night" if hour >= EVOLUTION_NIGHT_START or hour < FALLBACK_NIGHT_END else "day"
+=======
+    return "night" if is_night(now) else "day"
+>>>>>>> 2443568 (Moment de la journee: sun.sun avec repli horloge, entite meteo lue)
 
 
 async def _read_state(client: Any, entity_id: str) -> str | None:
@@ -86,6 +96,7 @@ async def refresh(client: Any) -> None:
 
 def status() -> dict[str, Any]:
     return {"sun": _sun_state, "weather_entity": weather_entity(), "weather": _weather_state}
+<<<<<<< HEAD
 
 
 # ------------------------------------------------------------ Meteo du jeu
@@ -143,3 +154,5 @@ def weather_for(mode: str, now: datetime | None = None, per_fight: bool = False)
     if mode == "random":
         return random_weather(now, per_fight)
     return None
+=======
+>>>>>>> 2443568 (Moment de la journee: sun.sun avec repli horloge, entite meteo lue)

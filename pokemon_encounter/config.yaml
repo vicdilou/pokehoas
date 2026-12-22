@@ -53,6 +53,7 @@ options:
     - motion
     - door_window
     - lights_switches
+  weather_entity: ""
   extra_entities: []
   exclude_entities: []
 schema:
@@ -63,7 +64,11 @@ schema:
   http_port: port
   trigger_categories:
     - "list(motion|door_window|lights_switches|media_player|vacuum|climate|cover|lock|fan|person)?"
+<<<<<<< HEAD
   weather_entity: "match(^weather\\.[a-z0-9_]+$)?"
+=======
+  weather_entity: "str?"
+>>>>>>> 2443568 (Moment de la journee: sun.sun avec repli horloge, entite meteo lue)
   extra_entities:
     - "str?"
   exclude_entities:
