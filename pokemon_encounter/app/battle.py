@@ -775,6 +775,10 @@ class Battle:
     # request and written away, therefore intentionally not in the saved session
     # state.
     exp_details: list[dict[str, Any]] = field(default_factory=list)
+    # Attack announcements for the battle view (see use_move): the last 10,
+    # numbered by attack_seq so the page only animates attacks it has not shown.
+    attack_seq: int = 0
+    attack_events: list[dict[str, Any]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.participants.add(self.active)
@@ -1113,6 +1117,14 @@ def use_move(b: Battle, attacker: Combatant, defender: Combatant, move_key: str)
         return
     b.log.append(i18n.t(b.lang, "battle.log.use_move",
                          who=who(attacker, b.lang), move=move_label(move, b.lang)))
+    # Attack announcement for the battle view (see Battle.attack_events).
+    b.attack_seq += 1
+    b.attack_events.append({
+        "seq": b.attack_seq,
+        "side": "own" if any(m is attacker for m in b.team) else "foe",
+        "type": move["type"],
+    })
+    b.attack_events = b.attack_events[-10:]
     if not move.get("mimic"):
         attacker.volatile["last_move"] = move_key  # what Mimic copies
 

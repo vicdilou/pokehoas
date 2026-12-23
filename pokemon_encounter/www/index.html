@@ -174,9 +174,9 @@
      previous render), so 'off' never adds the classes in the first place -
      no animation, exactly like before this feature existed. Explicitly NOT
      covered here: damage numbers - the battle log stays instant text. */
-  body.anim-fast { --anim-entry: .2s; --anim-hit: .15s; --anim-faint: .25s; }
-  body.anim-normal { --anim-entry: .4s; --anim-hit: .25s; --anim-faint: .4s; }
-  body.anim-slow { --anim-entry: .7s; --anim-hit: .4s; --anim-faint: .7s; }
+  body.anim-fast { --anim-entry: .2s; --anim-hit: .15s; --anim-faint: .25s; --anim-lunge: .2s; }
+  body.anim-normal { --anim-entry: .4s; --anim-hit: .25s; --anim-faint: .4s; --anim-lunge: .3s; }
+  body.anim-slow { --anim-entry: .7s; --anim-hit: .4s; --anim-faint: .7s; --anim-lunge: .5s; }
   @keyframes battleSpriteEnter {
     from { opacity: 0; transform: scale(.5); }
     to { opacity: 1; transform: scale(1); }
@@ -193,8 +193,15 @@
   .battle-sprite.anim-enter { animation: battleSpriteEnter var(--anim-entry, .3s) ease-out; }
   .battle-sprite.anim-faint { animation: battleSpriteFaint var(--anim-faint, .3s) ease-in forwards; }
   .battle-sprite.anim-hit { animation: battleSpriteHit var(--anim-hit, .2s) ease-in-out; }
+  @keyframes battleSpriteLunge {
+    0%, 100% { transform: translateX(0) scale(1); filter: none; }
+    40% { transform: translateX(var(--lunge-x, 14px)) scale(1.06);
+          filter: drop-shadow(0 0 8px var(--move-color, transparent)); }
+  }
+  .battle-sprite.anim-lunge { animation: battleSpriteLunge var(--anim-lunge, .25s) ease-in-out; }
   @media (prefers-reduced-motion: reduce) {
-    .battle-sprite.anim-enter, .battle-sprite.anim-faint, .battle-sprite.anim-hit { animation: none; }
+    .battle-sprite.anim-enter, .battle-sprite.anim-faint, .battle-sprite.anim-hit,
+    .battle-sprite.anim-lunge { animation: none; }
   }
   /* Double-framed text box from the games. */
   .battle-log { background: var(--panel); border: 3px solid var(--ink); border-radius: var(--radius);
@@ -4255,11 +4262,27 @@ function closeEnemySummary() {
   $('#enemyOverlay').classList.add('hidden');
 }
 
+// Attack lunge: the sprite of whoever used the latest attack moves forward once,
+// tinted with that attack's type colour. Each attack carries a sequence number
+// (attack_events, see use_move in battle.py). The first render of a battle only
+// records the current number, so opening a battle mid-fight does not replay it.
+let battleAttackSeen = null;
+function battleAttackLunge(v) {
+  const events = v.attack_events || [];
+  const top = events.length ? events[events.length - 1].seq : 0;
+  const seen = battleAttackSeen && battleAttackSeen.battleId === v.id ? battleAttackSeen : null;
+  battleAttackSeen = { battleId: v.id, seq: top };
+  if (!seen) return null;
+  const fresh = events.filter(e => e.seq > seen.seq);
+  return fresh.length ? fresh[fresh.length - 1] : null;
+}
+
 // Sprite animation classes for this render, derived by diffing against the
 // last render of the same battle (battleAnimSnapshot). Menu clicks re-render
 // without changing v, so they naturally get no classes (nothing to diff).
 function battleSpriteAnimClasses(v, w, me) {
-  const none = { wild: '', own: '' };
+  const lunge = battleAttackLunge(v);
+  const none = { wild: '', own: '', wildStyle: '', ownStyle: '' };
   if (currentAnimationSpeed === 'off') return none;
   // Distinguishes consecutive opponents that happen to share name+level
   // (e.g. two Lv5 Rattata on the same trainer team).
@@ -4274,13 +4297,27 @@ function battleSpriteAnimClasses(v, w, me) {
     if (hp < prevHp) return 'anim-hit';
     return '';
   };
-  return {
+  const result = {
     wild: classFor(wildKey, w.current_hp, prev && prev.wildKey, prev && prev.wildHp),
     own: classFor(ownKey, me.current_hp, prev && prev.ownKey, prev && prev.ownHp),
+    wildStyle: '',
+    ownStyle: '',
   };
+  // A lunge never replaces enter/faint/hit on the same sprite.
+  if (lunge) {
+    const side = lunge.side === 'own' ? 'own' : 'wild';
+    if (!result[side]) {
+      const color = typeColor(lunge.type);
+      result[side] = 'anim-lunge';
+      result[side + 'Style'] = side === 'own'
+        ? ` style="--move-color:${color}"`
+        : ` style="--move-color:${color};--lunge-x:-14px"`;
+    }
+  }
+  return result;
 }
 
-function renderBattle() {
+function renderBattle() {function renderBattle() {
   const v = battleState;
   if (!v) return;
   const w = v.wild;
@@ -4309,10 +4346,10 @@ function renderBattle() {
                   `<span class="${o.fainted ? 'down' : ''}"></span>`).join('')}</div>`
               : (w.catchable ? '' : `<div class="muted">${tr('battle.no_longer_catchable')}</div>`)}
           </div>
-          ${w.sprite_url ? `<img class="sprite battle-sprite ${spriteAnim.wild}" src="${esc(w.sprite_url)}" alt="">` : ''}
+          ${w.sprite_url ? `<img class="sprite battle-sprite ${spriteAnim.wild}"${spriteAnim.wildStyle} src="${esc(w.sprite_url)}" alt="">` : ''}
         </div>
         <div class="battle-side" id="bOwnInfo">
-          ${me.sprite_url ? `<img class="sprite battle-sprite ${spriteAnim.own}" src="${esc(backSprite(me.sprite_url))}"
+          ${me.sprite_url ? `<img class="sprite battle-sprite ${spriteAnim.own}"${spriteAnim.ownStyle} src="${esc(backSprite(me.sprite_url))}"
             data-front="${esc(me.sprite_url)}" alt="">` : ''}
           <div class="battle-info" style="text-align:right">
             <strong>${esc(battleName(me))}</strong> <span class="muted">${esc(lvLabel(me))}</span>

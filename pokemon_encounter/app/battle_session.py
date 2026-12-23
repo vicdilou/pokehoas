@@ -155,6 +155,8 @@ def _to_state(b: battle.Battle, extra: dict[str, Any] | None = None) -> dict[str
         # Mega-Entwicklung (siehe mega.py): welches Teammitglied gerade in
         # welcher Form kaempft und ob die Seite ihre eine Mega-Entwicklung
         # schon genutzt hat. Wie Status reiner Kampfzustand, lebt nur hier.
+        "attack_seq": b.attack_seq,
+        "attack_events": b.attack_events,
         "mega_used": b.mega_used,
         # Capacite changee en combat (Mummy), seulement si differente de la base.
         "ability_overrides": {
@@ -252,6 +254,8 @@ def _load(session: dict[str, Any]) -> tuple[battle.Battle, dict[str, Any], dict[
         log=list(state.get("log", [])), participants=set(state.get("participants", [])),
         needs_switch=bool(state.get("needs_switch")), fought=bool(state.get("fought")),
         outcome=state.get("outcome"), mega_used=bool(state.get("mega_used")),
+        attack_seq=int(state.get("attack_seq", 0)),
+        attack_events=list(state.get("attack_events", [])),
         weather=state.get("weather"),
         lang=db.user_language(session["user_id"]),
     )
@@ -305,6 +309,7 @@ def _view(
         "medicine": medicine.battle_inventory(user_id),
         "log": b.log[-LOG_LIMIT:],
         "new_log": b.log[new_from:] if new_from is not None else [],
+        "attack_events": b.attack_events,
         "result": state.get("result"),
     }
 
