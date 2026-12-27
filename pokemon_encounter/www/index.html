@@ -78,6 +78,20 @@
   .queue-rules-bar button { padding: 4px 12px; font-size: 13px; white-space: nowrap; }
   .queue-rules-bar .log:empty { display: none; }
 
+  /* Optional (Settings > General, stored per device): the header stays at the top while scrolling and the
+     tab bar sticks right below it. --header-h is the header's measured height (see applyStickyHeader). */
+  body.sticky-header header { position: sticky; top: 0; z-index: 31; }
+  body.sticky-header nav { top: var(--header-h, 0px); }
+  /* Same option on the two team screens before a battle (confirmation and picker): their title row (title, Cancel,
+     Fight / Use this team) stays at the top of the full-screen overlay while scrolling the list. In a wide window
+     .battle is a grid, where a sticky row would only stick inside its own row, so these two screens are put back
+     into a single column. */
+  body.sticky-header #battleOverlay .battle > .battle-confirm-head {
+    position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; }
+  @media (min-width: 1200px) {
+    body.sticky-header #battleOverlay .battle:has(> .battle-confirm-head) { display: flex; flex-direction: column; align-items: stretch; }
+  }
+
   /* Menu bar: flat tabs with a solid underline for the active one. */
   nav {
     display: flex; gap: 0 2px; padding: 0 12px; flex-wrap: wrap;
@@ -141,8 +155,6 @@
   .ballPick { width: 160px; flex: 0 0 auto; }
   .hidden { display: none; }
   img.sprite { width: 77px; height: 77px; image-rendering: pixelated; }
-  .queue-trainer .sprite-row { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 4px; justify-items: start; }
-  .queue-trainer img.sprite { width: 100%; max-width: 90px; height: auto; }
   .log { font-family: var(--mono); font-size: 12px; white-space: pre-wrap; color: var(--muted); }
   .shiny { color: var(--gold); font-weight: 700; }
 
@@ -174,9 +186,9 @@
      previous render), so 'off' never adds the classes in the first place -
      no animation, exactly like before this feature existed. Explicitly NOT
      covered here: damage numbers - the battle log stays instant text. */
-  body.anim-fast { --anim-entry: .2s; --anim-hit: .15s; --anim-faint: .25s; --anim-lunge: .2s; }
-  body.anim-normal { --anim-entry: .4s; --anim-hit: .25s; --anim-faint: .4s; --anim-lunge: .3s; }
-  body.anim-slow { --anim-entry: .7s; --anim-hit: .4s; --anim-faint: .7s; --anim-lunge: .5s; }
+  body.anim-fast { --anim-entry: .2s; --anim-hit: .15s; --anim-faint: .25s; }
+  body.anim-normal { --anim-entry: .4s; --anim-hit: .25s; --anim-faint: .4s; }
+  body.anim-slow { --anim-entry: .7s; --anim-hit: .4s; --anim-faint: .7s; }
   @keyframes battleSpriteEnter {
     from { opacity: 0; transform: scale(.5); }
     to { opacity: 1; transform: scale(1); }
@@ -193,15 +205,15 @@
   .battle-sprite.anim-enter { animation: battleSpriteEnter var(--anim-entry, .3s) ease-out; }
   .battle-sprite.anim-faint { animation: battleSpriteFaint var(--anim-faint, .3s) ease-in forwards; }
   .battle-sprite.anim-hit { animation: battleSpriteHit var(--anim-hit, .2s) ease-in-out; }
-  @keyframes battleSpriteLunge {
-    0%, 100% { transform: translateX(0) scale(1); filter: none; }
-    40% { transform: translateX(var(--lunge-x, 14px)) scale(1.06);
-          filter: drop-shadow(0 0 8px var(--move-color, transparent)); }
-  }
-  .battle-sprite.anim-lunge { animation: battleSpriteLunge var(--anim-lunge, .25s) ease-in-out; }
   @media (prefers-reduced-motion: reduce) {
-    .battle-sprite.anim-enter, .battle-sprite.anim-faint, .battle-sprite.anim-hit,
-    .battle-sprite.anim-lunge { animation: none; }
+    .battle-sprite.anim-enter, .battle-sprite.anim-faint, .battle-sprite.anim-hit { animation: none; }
+  }
+  .weather-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+    border: 2px solid var(--ink); border-radius: var(--radius); background: var(--panel);
+    font-weight: 600; white-space: nowrap; }
+  @media (max-width: 600px) {
+    .battle-confirm-head .weather-chip { order: 1; width: 100%; justify-content: center; }
+    .battle-confirm-head .head-late { order: 2; }
   }
   /* Double-framed text box from the games. */
   .battle-log { background: var(--panel); border: 3px solid var(--ink); border-radius: var(--radius);
@@ -406,7 +418,6 @@
   .trainer-team figure { margin: 0; text-align: center; font-size: 11px; color: var(--muted); width: 58px; cursor: pointer; border-radius: 8px; }
   .trainer-team figure:hover { background: var(--line); }
   .trainer-team img { width: 52px; height: 52px; image-rendering: pixelated; display: block; margin: 0 auto; }
-  .trainer-fight { background: #c62828; border-color: #c62828; color: #fff; }
   .opp-balls { display: flex; gap: 4px; margin-top: 4px; }
   .opp-balls span {
     width: 12px; height: 12px; border-radius: 50%; position: relative; flex: none;
@@ -432,7 +443,10 @@
   .box-slot .fav-star.on { color: var(--gold); opacity: 1; }
   /* Lock symbol = a small Klefki (www/img/klefki.png, Gen 8 box icon). */
   img.lock-mark { width: 19px; height: 16px; vertical-align: middle; image-rendering: pixelated; }
-  .box-slot img.lock-mark { position: absolute; bottom: 4px; left: 4px; width: 19px; height: 16px; cursor: pointer; }
+  /* Lock mark in the top-left corner (it used to sit at the bottom, on top of the HP bar). While selecting, the
+     tick box takes that corner, so the mark moves right next to it. */
+  .box-slot img.lock-mark { position: absolute; top: 4px; left: 4px; width: 19px; height: 16px; cursor: pointer; }
+  .box-slot .box-sel ~ img.lock-mark { left: 26px; }
   /* Egg drawn in CSS: cream shell with a few green spots. */
   .egg-icon { display: inline-block; width: 30px; height: 38px; margin: 8px 0;
     border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; border: 2px solid var(--ink);
@@ -700,7 +714,27 @@ function toast(message) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
 }
 
+// "Keep the header visible when scrolling": per-device setting (localStorage). The header sticks to the top and
+// the tab bar sticks right below it, at an offset equal to the header's height, which changes when it wraps
+// on a phone - so it is measured, and re-measured whenever the header is resized.
+const STICKY_HEADER_KEY = 'poke_sticky_header';
+function stickyHeaderOn() {
+  try { return localStorage.getItem(STICKY_HEADER_KEY) === '1'; } catch (e) { return false; }
+}
+function applyStickyHeader() {
+  document.body.classList.toggle('sticky-header', stickyHeaderOn());
+  const header = document.querySelector('header');
+  if (!header) return;
+  const sync = () => document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
+  sync();
+  if (!applyStickyHeader.observer && 'ResizeObserver' in window) {
+    applyStickyHeader.observer = new ResizeObserver(sync);
+    applyStickyHeader.observer.observe(header);
+  }
+}
+
 function applyStaticTranslations() {
+  applyStickyHeader();
   document.documentElement.lang = LANG;
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = tr(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = tr(el.dataset.i18nTitle); });
@@ -935,40 +969,6 @@ function queueBallOptions(inv, boosts) {
   return options || `<option value="">${tr('queue.no_balls')}</option>`;
 }
 
-// Dresseur de rencontre dans la file (wild_trainer.py) : nom, classe, types et
-// sprites de toute l'équipe, niveau moyen en petit, Combattre (rouge) et Fuir.
-// Pas de capture ni de combat automatique : ces boutons ne sont pas rendus.
-function wildTrainerCardHtml(enc) {
-  const d = enc.trainer;
-  const types = d.members.map(m =>
-    `<span class="trainer-types">${[m.type1, m.type2].filter(Boolean).map(typePill).join('')}</span>`).join(' ');
-  const sprites = d.members.map(m => m.sprite_url
-    ? `<img class="sprite" src="${esc(m.sprite_url)}" alt="" title="${esc(speciesName(m))}">` : '').join('');
-  return `<div class="card queue-trainer" data-id="${enc.id}">
-    <div class="row">
-      <div class="grow">
-        <strong>${esc(d.title)} ${esc(d.name)}</strong><br>
-        ${types}<br>
-        ${d.average_level != null ? `<small class="muted">${tr('queue.wild_trainer_avg', { level: d.average_level })}</small>` : ''}
-      </div>
-    </div>
-    <div class="sprite-row" style="margin-top:6px; --n:${d.members.length}">${sprites}</div>
-    <div class="row" style="margin-top:10px">
-      <button class="action trainer-fight fight">${tr('queue.fight')}</button>
-      <button class="ghost action flee">${tr('queue.let_flee')}</button>
-      <span class="log result"></span>
-    </div>
-  </div>`;
-}
-
-// Combat contre un dresseur de rencontre : même écran de choix d'équipe que les dresseurs du catalogue.
-function openWildTrainerBattle(enc) {
-  const d = enc.trainer;
-  openBattleConfirm(order => api(`/api/encounters/${encodeURIComponent(enc.id)}/battle`,
-    { method: 'POST', body: JSON.stringify({ team: order }) }),
-  async () => ({ name: `${d.title} ${d.name}`, team: d.team }), false);
-}
-
 async function renderQueue() {
   const el = $('#tab-queue');
   const list = await api('/api/encounters?status=waiting');
@@ -999,7 +999,6 @@ async function renderQueue() {
     <div class="log" id="qRulesResult"></div>
   </div>` : '';
   el.innerHTML = toolbar + shown.map(enc => {
-    if (enc.trainer) return wildTrainerCardHtml(enc);
     const sp = enc.species || {};
     const name = speciesName(sp) !== '?' ? speciesName(sp) : ('#' + enc.species_id);
     const types = [sp.type1, sp.type2].filter(Boolean).map(typePill).join('');
@@ -1057,14 +1056,6 @@ async function renderQueue() {
   }
   el.querySelectorAll('.card[data-id]').forEach(card => {
     const id = card.dataset.id;
-    if (card.classList.contains('queue-trainer')) {
-      card.querySelector('.fight').onclick = () => openWildTrainerBattle(shown.find(e => String(e.id) === id));
-      card.querySelector('.flee').onclick = async () => {
-        await api(`/api/encounters/${id}/flee`, { method: 'POST' });
-        render('queue'); refreshStatus();
-      };
-      return;
-    }
     const out = card.querySelector('.result');
     card.querySelector('.fight').onclick = () => openBattle(id);
     card.querySelector('.throw').onclick = async () => {
@@ -1599,12 +1590,12 @@ async function renderGeneralSettings(me) {
     <div style="margin-top:14px">${gymDifficultyHtml('gymDifficultyPick', me.gym_difficulty)}</div>
     <div style="margin-top:14px">${animationSpeedHtml('animationSpeedPick', me.animation_speed)}</div>
     <div style="margin-top:14px">
+      <label><input type="checkbox" id="stickyHeaderPick"${stickyHeaderOn() ? ' checked' : ''}> ${tr('sticky_header.setting')}</label>
+      <div class="muted">${tr('sticky_header.setting_hint')}</div>
+    </div>
+    <div style="margin-top:14px">
       <label><input type="checkbox" id="autoHealPick"${me.auto_heal ? ' checked' : ''}> ${tr('autoheal.setting_heal')}</label>
       <div class="muted">${tr('autoheal.setting_heal_hint')}</div>
-      <div style="margin-top:14px">
-        <label><input type="checkbox" id="wildTrainersPick"${me.wild_trainers ? ' checked' : ''}> ${tr('wild_trainers.setting')}</label>
-        <div class="muted">${tr('wild_trainers.setting_hint')}</div>
-      </div>
     </div>
     <div style="margin-top:10px">
       <label><input type="checkbox" id="autoBuyPick"${me.auto_buy_potions ? ' checked' : ''}${me.auto_heal ? '' : ' disabled'}> ${tr('autoheal.setting_buy')}</label>
@@ -1658,8 +1649,11 @@ async function renderGeneralSettings(me) {
     catch (e) { uiAlert(e.message); }
     renderGeneralSettings();
   };
+  $('#stickyHeaderPick').onchange = e => {
+    try { localStorage.setItem(STICKY_HEADER_KEY, e.target.checked ? '1' : '0'); } catch (err) { /* storage unavailable */ }
+    applyStickyHeader();
+  };
   $('#autoHealPick').onchange = e => saveAutoHeal({ auto_heal: e.target.checked });
-  $('#wildTrainersPick').onchange = async e => { try { await api('/api/users/me/wild-trainers', { method: 'PUT', body: JSON.stringify({ wild_trainers: e.target.checked }) }); } catch (err) { uiAlert(err.message); renderGeneralSettings(); } };
   $('#autoBuyPick').onchange = e => saveAutoHeal({ auto_buy_potions: e.target.checked });
   $('#showTeamIvsPick').onchange = async e => {
     try { await api('/api/users/me/show-team-ivs', { method: 'PUT', body: JSON.stringify({ show_team_ivs: e.target.checked }) }); }
@@ -3645,12 +3639,18 @@ const typePill = t => t
   ? `<img class="type-icon" src="${typeIconUrl(t)}" alt="${esc(typeLabel(t))}" title="${esc(typeLabel(t))}">`
   : '';
 // En-tete de la confirmation: icone, ou 'Aleatoire' si tire a chaque combat.
-const weatherHeadHtml = () => {
+const weatherChip = (icon, label) => `<span class="weather-chip">${icon} ${esc(label)}</span>`;
+const weatherChipHtml = () => {
   const w = battleConfirmWeather;
   if (!w) return '';
-  if (w.mode === 'random' && w.per_fight) return `<span class="muted">${esc(tr('battle.weather_random'))}</span>`;
-  return weatherBadge(w.current);
+  if (w.mode === 'random' && w.per_fight) return weatherChip('🎲', tr('battle.weather_random'));
+  if (!w.current) return '';
+  return weatherChip(WEATHER_ICONS[w.current] || '', tr('battle.weather.' + w.current));
 };
+// Ligne meteo au-dessus du nom du Pokemon adverse, meme style que le niveau.
+const weatherLineHtml = key => key && WEATHER_ICONS[key]
+  ? `<div class="muted">${WEATHER_ICONS[key]} ${esc(tr('battle.weather.' + key))}</div>`
+  : '';
 // Icone de la meteo du combat (vide si aucune meteo ou meteo 'off').
 const WEATHER_ICONS = { clear: '🌤️', sun: '☀️', cloudy: '☁️', rain: '🌧️', storm: '⛈️',
   snow: '🌨️', hail: '🌨️', sand: '🏜️', fog: '🌫️' };
@@ -3932,10 +3932,11 @@ function renderBattleConfirm() {
   el.innerHTML = `
     <div class="battle">
       <div class="row battle-confirm-head">
-        <strong class="grow">${tr('battle.confirm_team_title')} ${weatherHeadHtml()}</strong>
+        <strong class="grow">${tr('battle.confirm_team_title')}</strong>
+        ${weatherChipHtml()}
         <button class="ghost action" id="bConfirmPickTeam">${tr('battle.confirm_pick_team')}</button>
-        <button class="ghost action" id="bConfirmCancel">${tr('battle.confirm_cancel')}</button>
-        <button class="action" id="bConfirmFight" ${party.length ? '' : 'disabled'}>${tr('battle.confirm_fight')}</button>
+        <button class="ghost action" class="ghost action head-late" id="bConfirmCancel">${tr('battle.confirm_cancel')}</button>
+        <button class="action" class="action head-late" id="bConfirmFight" ${party.length ? '' : 'disabled'}>${tr('battle.confirm_fight')}</button>
       </div>
       <div class="battle-confirm">
         ${battleConfirmOpponent && battleConfirmOpponent.team.length ? `<div class="card">
@@ -4277,27 +4278,11 @@ function closeEnemySummary() {
   $('#enemyOverlay').classList.add('hidden');
 }
 
-// Attack lunge: the sprite of whoever used the latest attack moves forward once,
-// tinted with that attack's type colour. Each attack carries a sequence number
-// (attack_events, see use_move in battle.py). The first render of a battle only
-// records the current number, so opening a battle mid-fight does not replay it.
-let battleAttackSeen = null;
-function battleAttackLunge(v) {
-  const events = v.attack_events || [];
-  const top = events.length ? events[events.length - 1].seq : 0;
-  const seen = battleAttackSeen && battleAttackSeen.battleId === v.id ? battleAttackSeen : null;
-  battleAttackSeen = { battleId: v.id, seq: top };
-  if (!seen) return null;
-  const fresh = events.filter(e => e.seq > seen.seq);
-  return fresh.length ? fresh[fresh.length - 1] : null;
-}
-
 // Sprite animation classes for this render, derived by diffing against the
 // last render of the same battle (battleAnimSnapshot). Menu clicks re-render
 // without changing v, so they naturally get no classes (nothing to diff).
 function battleSpriteAnimClasses(v, w, me) {
-  const lunge = battleAttackLunge(v);
-  const none = { wild: '', own: '', wildStyle: '', ownStyle: '' };
+  const none = { wild: '', own: '' };
   if (currentAnimationSpeed === 'off') return none;
   // Distinguishes consecutive opponents that happen to share name+level
   // (e.g. two Lv5 Rattata on the same trainer team).
@@ -4312,24 +4297,10 @@ function battleSpriteAnimClasses(v, w, me) {
     if (hp < prevHp) return 'anim-hit';
     return '';
   };
-  const result = {
+  return {
     wild: classFor(wildKey, w.current_hp, prev && prev.wildKey, prev && prev.wildHp),
     own: classFor(ownKey, me.current_hp, prev && prev.ownKey, prev && prev.ownHp),
-    wildStyle: '',
-    ownStyle: '',
   };
-  // A lunge never replaces enter/faint/hit on the same sprite.
-  if (lunge) {
-    const side = lunge.side === 'own' ? 'own' : 'wild';
-    if (!result[side]) {
-      const color = typeColor(lunge.type);
-      result[side] = 'anim-lunge';
-      result[side + 'Style'] = side === 'own'
-        ? ` style="--move-color:${color}"`
-        : ` style="--move-color:${color};--lunge-x:-14px"`;
-    }
-  }
-  return result;
 }
 
 function renderBattle() {
@@ -4352,8 +4323,9 @@ function renderBattle() {
       <div class="battle-field">
         <div class="battle-side" id="bEnemyInfo" style="cursor:pointer" title="${esc(tr('battle.enemy_summary_hint'))}">
           <div class="battle-info">
+            ${weatherLineHtml(v.weather)}
             <strong>${esc(battleName(w))}</strong> ${w.shiny ? shinyMark() : ''} <span class="muted">${tr('common.level_short', { level: w.level })}</span>
-            <div>${(w.types || []).map(typePill).join('')}${megaPill(w)}${statusPill(w.status)}${abilityPill(w.ability_info)}${weatherBadge(v.weather)}</div>
+            <div>${(w.types || []).map(typePill).join('')}${megaPill(w)}${statusPill(w.status)}${abilityPill(w.ability_info)}</div>
             <div>${statStagePills(w.stat_stages)}</div>
             ${hpBar(w.current_hp, w.max_hp, true)}
             ${isTrainerBattle(v)
@@ -4361,10 +4333,10 @@ function renderBattle() {
                   `<span class="${o.fainted ? 'down' : ''}"></span>`).join('')}</div>`
               : (w.catchable ? '' : `<div class="muted">${tr('battle.no_longer_catchable')}</div>`)}
           </div>
-          ${w.sprite_url ? `<img class="sprite battle-sprite ${spriteAnim.wild}"${spriteAnim.wildStyle} src="${esc(w.sprite_url)}" alt="">` : ''}
+          ${w.sprite_url ? `<img class="sprite battle-sprite ${spriteAnim.wild}" src="${esc(w.sprite_url)}" alt="">` : ''}
         </div>
         <div class="battle-side" id="bOwnInfo">
-          ${me.sprite_url ? `<img class="sprite battle-sprite ${spriteAnim.own}"${spriteAnim.ownStyle} src="${esc(backSprite(me.sprite_url))}"
+          ${me.sprite_url ? `<img class="sprite battle-sprite ${spriteAnim.own}" src="${esc(backSprite(me.sprite_url))}"
             data-front="${esc(me.sprite_url)}" alt="">` : ''}
           <div class="battle-info" style="text-align:right">
             <strong>${esc(battleName(me))}</strong> <span class="muted">${esc(lvLabel(me))}</span>
@@ -6533,13 +6505,22 @@ document.addEventListener('click', e => {
   document.querySelectorAll('details.filter-menu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; });
 });
 // The box is redrawn on every change: keep the search field focused (and its caret) while typing.
+// The redraw goes through the server, so it must not run on every keystroke: the caret saved before it would be
+// stale once the new field is in place and fast typing came out scrambled. It waits for a short pause in typing,
+// ignores redraws that a newer one has overtaken, and puts the caret back at the end of the field.
+let boxSearchTimer = null;
+let boxSearchToken = 0;
 function keepBoxSearchFocus() {
-  const active = document.activeElement;
-  const keep = active && active.id === 'boxFQuery' ? [active.selectionStart, active.selectionEnd] : null;
-  Promise.resolve(renderTeam()).then(() => {
+  clearTimeout(boxSearchTimer);
+  boxSearchTimer = setTimeout(async () => {
+    const token = ++boxSearchToken;
+    const active = document.activeElement;
+    const focused = !!active && active.id === 'boxFQuery';
+    await renderTeam();
+    if (token !== boxSearchToken) return;
     const field = $('#boxFQuery');
-    if (keep && field) { field.focus(); field.setSelectionRange(keep[0], keep[1]); }
-  });
+    if (focused && field) { field.focus(); const end = field.value.length; field.setSelectionRange(end, end); }
+  }, 150);
 }
 function boxGridHtml(box, locked) {
   if (!box.length) return `<div class="card muted">${tr('team.box_empty')}</div>`;
@@ -7095,7 +7076,6 @@ function startApp() {
 
 // Frisch erkannter HA-Nutzer (siehe app/auth.py) hat noch kein Team -
 // erst den Starter waehlen, generationsuebergreifend, bevor es losgeht.
-let starterWildTrainers = false;
 let starterRegionLock = null;   // survives the gate's periodic re-render while seeding
 async function showStarterGate() {
   const gate = $('#starterGate');
@@ -7279,27 +7259,8 @@ function showTutorialHealing() {
       <p>${tr('tutorial.healing_text')}</p>
       ${tutorialNavHtml(true)}
     </div>`;
-  wireTutorialNav(showTutorialWildTrainers);
-}
-
-// Page dédiée : la case « Rencontrer des dresseurs », avec sa description.
-function showTutorialWildTrainers() {
-  $('#starterGate').innerHTML = `
-    <div class="card">
-      <h2 style="margin-top:0">${tr('wild_trainers.setting')}</h2>
-      <p>${tr('tutorial.wild_trainers_text')}</p>
-      <label style="display:block;margin-top:12px"><input type="checkbox" id="tutorialWildTrainers"${tutorialWildTrainersOn ? ' checked' : ''}> ${tr('wild_trainers.setting')}</label>
-      ${tutorialNavHtml(true)}
-    </div>`;
-  $('#tutorialWildTrainers').onchange = e => {
-    tutorialWildTrainersOn = e.target.checked;
-    api('/api/users/me/wild-trainers', { method: 'PUT', body: JSON.stringify({ wild_trainers: e.target.checked }) })
-      .catch(err => uiAlert(err.message));
-  };
   wireTutorialNav(showTutorialQueue);
 }
-
-let tutorialWildTrainersOn = false;
 
 function showTutorialQueue() {
   $('#starterGate').innerHTML = `
